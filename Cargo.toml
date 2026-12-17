@@ -1,0 +1,8 @@
+[package]
+name = "shen_eternity_blog"
+version = "0.1.0"
+edition = "2024"
+
+[dependencies]
+iced = { version = "0.14.0", features = ["tokio", "image", "svg"] }
+tokio = { version = "1.54.2", features = ["full"] }
