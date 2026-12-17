@@ -3,6 +3,26 @@ name = "shen_eternity_blog"
 version = "0.1.0"
 edition = "2024"
 
-[dependencies]
+# 桌面端依赖
+[target.'cfg(not(target_arch = "wasm32"))'.dependencies]
 iced = { version = "0.14.0", features = ["tokio", "image", "svg"] }
 tokio = { version = "1.54.2", features = ["full"] }
+
+# Web 端依赖：
+# - `webgl`：在浏览器中通过 WebGL2 运行 iced 的 wgpu 渲染后端
+# - `fira-sans`：浏览器没有可用的系统字体，内置字体后文本才能正常绘制
+[target.'cfg(target_arch = "wasm32")'.dependencies]
+iced = { version = "0.14.0", features = [
+  "image",
+  "svg",
+  "webgl",
+  "fira-sans",
+] }
+
+# 发布构建以体积为优先（对 Wasm 产物尤其重要）
+[profile.release]
+opt-level = "z"
+lto = true
+codegen-units = 1
+panic = "abort"
+strip = true

@@ -1,3 +1,5 @@
+use shen_eternity_blog::ui::app;
+
 fn main() {
-    println!("Hello, world!");
+    app::run_app();
 }

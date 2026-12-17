@@ -1,0 +1,11 @@
+[build]
+# 入口 HTML（trunk 会以它为模板生成 dist/index.html）
+target = "index.html"
+dist = "dist"
+
+[serve]
+# 本地开发服务器：http://127.0.0.1:8080
+addresses = ["127.0.0.1"]
+port = 8080
+open = false
+no_autoreload = false

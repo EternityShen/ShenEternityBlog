@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>ShenEternityBlog</title>
+    <base data-trunk-public-url />
+    <style>
+        html,
+        body {
+            margin: 0;
+            padding: 0;
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+            background: #ffffff;
+        }
+
+        canvas {
+            display: block;
+            width: 100%;
+            height: 100%;
+            outline: none;
+        }
+
+        #loading {
+            position: fixed;
+            inset: 0;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font: 16px/1.6 system-ui, -apple-system, "Segoe UI", "PingFang SC",
+                "Microsoft YaHei", sans-serif;
+            color: #666666;
+            background: #ffffff;
+            transition: opacity 0.3s ease;
+            z-index: 1;
+        }
+
+        #loading.hidden {
+            opacity: 0;
+            pointer-events: none;
+        }
+
+        noscript {
+            position: fixed;
+            inset: 0;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font: 16px/1.6 system-ui, sans-serif;
+            color: #666666;
+        }
+    </style>
+</head>
+<body>
+    <div id="loading">正在加载 ShenEternityBlog…</div>
+
+    <noscript>请启用 JavaScript 后再访问本站。</noscript>
+
+    <!--
+        `data-wasm-opt="0"` 关闭 trunk 的 wasm-opt 后处理：
+        Cargo 的 release 配置（opt-level = "z"、lto、strip）已经完成体积优化，
+        而新版 Rust 生成的 Wasm 需要额外的 binaryen 特性开关才能通过 wasm-opt 校验。
+    -->
+    <link
+        data-trunk
+        rel="rust"
+        href="Cargo.toml"
+        data-bin="shen_eternity_blog"
+        data-wasm-opt="0"
+    />
+
+    <script>
+        // wasm 初始化完成后隐藏加载提示
+        window.addEventListener("TrunkApplicationStarted", function () {
+            var loading = document.getElementById("loading");
+            if (loading) {
+                loading.classList.add("hidden");
+                setTimeout(function () {
+                    loading.remove();
+                }, 400);
+            }
+        });
+    </script>
+</body>
+</html>
