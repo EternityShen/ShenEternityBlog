@@ -2,7 +2,7 @@ use iced::widget::{button, column, container, image, row, space, svg, text};
 use iced::*;
 
 use crate::ui::responsive::Viewport;
-use crate::ui::{fonts, styles};
+use crate::ui::{fonts, styles, utils};
 
 const NAME_COLOR: Color = Color {
     r: 0.8,
@@ -12,20 +12,6 @@ const NAME_COLOR: Color = Color {
 };
 
 const GITHUB_URL: &str = "https://github.com/EternityShen";
-
-/// 在浏览器里用新标签页打开链接（`open` crate 只支持桌面端）。
-#[cfg(target_arch = "wasm32")]
-fn open_link(url: &str) {
-    if let Some(window) = web_sys::window() {
-        let _ = window.open_with_url_and_target(url, "_blank");
-    }
-}
-
-/// 在桌面端用系统默认浏览器打开链接。
-#[cfg(not(target_arch = "wasm32"))]
-fn open_link(url: &str) {
-    let _ = open::that_detached(url);
-}
 
 #[derive(Debug, Clone)]
 pub enum AboutMeMessage {
@@ -59,7 +45,7 @@ impl AboutMe {
     pub fn update(&mut self, message: AboutMeMessage) {
         match message {
             AboutMeMessage::OpenLink(url) => {
-                open_link(&url);
+                utils::open_link(&url);
             }
         }
     }

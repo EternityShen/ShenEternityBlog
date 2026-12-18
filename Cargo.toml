@@ -3,6 +3,12 @@ name = "shen_eternity_blog"
 version = "0.1.0"
 edition = "2024"
 
+# 桌面端与 Web 端共用的依赖
+[dependencies]
+# 解析 post/<slug>/mete.toml
+serde = { version = "1", features = ["derive"] }
+toml = { version = "0.8", default-features = false, features = ["parse"] }
+
 # 桌面端依赖
 [target.'cfg(not(target_arch = "wasm32"))'.dependencies]
 iced = { version = "0.14.0", features = ["tokio", "image", "svg", "markdown"] }
@@ -20,8 +26,13 @@ iced = { version = "0.14.0", features = [
   "fira-sans",
   "markdown",
 ] }
-# - `web-sys`：浏览器里没有 `open` crate，改用 `window.open(url, "_blank")` 打开链接
-web-sys = { version = "0.3.107", features = ["Window"] }
+# - `web-sys`：浏览器里没有 `open` crate，改用 `window.open(url, "_blank")` 打开链接；
+#   同时用 `fetch` 读取 post/ 下的文章和图片
+# - `wasm-bindgen-futures` / `js-sys`：把 fetch 的 Promise 变成 Rust future
+web-sys = { version = "0.3.107", features = ["Window", "Response"] }
+wasm-bindgen = "0.2"
+wasm-bindgen-futures = "0.4"
+js-sys = "0.3"
 
 # 发布构建以体积为优先（对 Wasm 产物尤其重要）
 [profile.release]

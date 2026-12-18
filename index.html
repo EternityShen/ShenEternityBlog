@@ -78,6 +78,12 @@
     <noscript>请启用 JavaScript 后再访问本站。</noscript>
 
     <!--
+        把 post/ 原样复制到 dist/post/：
+        Web 端通过 fetch 读取 post/<slug>/mete.toml、article.md 和封面图。
+    -->
+    <link data-trunk rel="copy-dir" href="post" />
+
+    <!--
         `data-wasm-opt="0"` 关闭 trunk 的 wasm-opt 后处理：
         Cargo 的 release 配置（opt-level = "z"、lto、strip）已经完成体积优化，
         而新版 Rust 生成的 Wasm 需要额外的 binaryen 特性开关才能通过 wasm-opt 校验。

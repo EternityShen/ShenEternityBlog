@@ -1,60 +1,110 @@
+use iced::widget::scrollable::{Direction, Scrollbar};
+use iced::widget::{Grid, container, scrollable, text};
 use iced::*;
 
-use iced::widget::scrollable::{Direction, Scrollbar};
-use iced::widget::{Grid, container, scrollable};
-
+use crate::content::Article;
+use crate::ui::fonts;
 use crate::ui::responsive::Viewport;
 use crate::ui::styles;
+use crate::ui::utils;
 
+use super::article_detail::{ArticleDetail, ArticleDetailMessage};
 use super::widgets::article_item::{ArticleItem, ArticleItemMessage};
 
 pub enum ArticleListMessage {
-    /// 带下标，方便以后把卡片的点击 / 跳转消息路由到具体文章。
-    Item {
-        index: usize,
-        message: ArticleItemMessage,
-    },
+    Open { index: usize },
+    Detail(ArticleDetailMessage),
+}
+
+enum State {
+    Loading,
+    Ready(Vec<Article>),
+    Failed(String),
 }
 
 pub struct ArticleList {
-    articles: Vec<ArticleItem>,
+    state: State,
+    detail: Option<ArticleDetail>,
 }
 
 impl Default for ArticleList {
     fn default() -> Self {
-        Self::new(
-            // 占位卡片：先把 2 列 / 1 列布局跑起来。
-            // 接入真实数据时，把这里换成你的文章列表即可。
-            (0..7).map(|_| ArticleItem::default()).collect(),
-        )
+        Self {
+            state: State::Loading,
+            detail: None,
+        }
     }
 }
 
 impl ArticleList {
-    pub fn new(articles: Vec<ArticleItem>) -> Self {
-        Self { articles }
+    /// 由 App 在启动时异步加载完文章后调用。
+    pub fn set_articles(&mut self, result: std::result::Result<Vec<Article>, String>) {
+        self.detail = None;
+        self.state = match result {
+            Ok(articles) => State::Ready(articles),
+            Err(error) => State::Failed(error),
+        };
     }
 
     pub fn update(&mut self, message: ArticleListMessage) {
         match message {
-            ArticleListMessage::Item { index, message } => {
-                if let Some(article) = self.articles.get_mut(index) {
-                    article.update(message);
+            ArticleListMessage::Open { index } => {
+                if let State::Ready(articles) = &self.state
+                    && let Some(article) = articles.get(index)
+                {
+                    self.detail = Some(ArticleDetail::new(article));
                 }
             }
+            ArticleListMessage::Detail(message) => match message {
+                ArticleDetailMessage::Close => {
+                    self.detail = None;
+                }
+                ArticleDetailMessage::LinkClicked(url) => {
+                    utils::open_link(&url);
+                }
+            },
         }
     }
 
     /// 宽屏 2 列，平板 / 手机 1 列；列表整体纵向滚动，长度不限。
     pub fn view(&self, viewport: Viewport) -> Element<'_, ArticleListMessage> {
+        match &self.state {
+            State::Loading => placeholder("正在加载文章…".to_string(), viewport),
+            State::Failed(error) => placeholder(format!("文章加载失败：{error}"), viewport),
+            State::Ready(articles) if articles.is_empty() => {
+                placeholder("还没有文章".to_string(), viewport)
+            }
+            State::Ready(articles) => self.view_grid(articles, viewport),
+        }
+    }
+
+    /// 打开文章后，由 HomePage 放到文章面板 / 全屏位置。
+    pub fn view_detail(&self, viewport: Viewport) -> Option<Element<'_, ArticleListMessage>> {
+        self.detail
+            .as_ref()
+            .map(|detail| detail.view(viewport).map(ArticleListMessage::Detail))
+    }
+
+    fn view_grid(
+        &self,
+        articles: &[Article],
+        viewport: Viewport,
+    ) -> Element<'_, ArticleListMessage> {
         let gap = viewport.pick(20.0, 12.0, 10.0);
         let padding = viewport.pick(16.0, 14.0, 12.0);
         let columns = if viewport.is_wide() { 2 } else { 1 };
 
-        let grid = Grid::with_children(self.articles.iter().enumerate().map(|(index, article)| {
-            article
-                .view(viewport)
-                .map(move |message| ArticleListMessage::Item { index, message })
+        let grid = Grid::with_children(articles.iter().enumerate().map(|(index, article)| {
+            ArticleItem::new(
+                article.title.clone(),
+                article.summary.clone(),
+                article.date.clone(),
+                article.cover.clone(),
+            )
+            .view(viewport)
+            .map(move |message| match message {
+                ArticleItemMessage::Open => ArticleListMessage::Open { index },
+            })
         }))
         .columns(columns)
         .spacing(gap)
@@ -74,4 +124,25 @@ impl ArticleList {
             .height(Fill)
             .into()
     }
+}
+
+fn placeholder(message: String, viewport: Viewport) -> Element<'static, ArticleListMessage> {
+    container(
+        text(message)
+            .font(fonts::BODY)
+            .color(Color {
+                r: 0.85,
+                g: 0.85,
+                b: 0.9,
+                a: 0.6,
+            })
+            .size(viewport.pick(16.0, 15.0, 14.0))
+            .width(Fill)
+            .align_x(Alignment::Center),
+    )
+    .width(Fill)
+    .height(Fill)
+    .center_x(Fill)
+    .center_y(Fill)
+    .into()
 }

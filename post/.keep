@@ -1,0 +1,2 @@
+# 这个文件让 post/ 目录始终存在（Trunk 的 copy-dir 需要目录存在）。
+# 文章内容本身在 .gitignore 里，不会提交。

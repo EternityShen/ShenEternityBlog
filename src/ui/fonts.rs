@@ -26,6 +26,25 @@ pub const TITLE: Font = Font {
     ..Font::DEFAULT
 };
 
+/// 正文字体：Web 端显式使用内置的 Fira Sans，桌面端使用系统无衬线字体。
+#[cfg(target_arch = "wasm32")]
+pub const BODY: Font = Font {
+    family: font::Family::Name("Fira Sans"),
+    ..Font::DEFAULT
+};
+
+/// 正文字体：Web 端显式使用内置的 Fira Sans，桌面端使用系统无衬线字体。
+#[cfg(not(target_arch = "wasm32"))]
+pub const BODY: Font = Font { ..Font::DEFAULT };
+
+/// 等宽字体：Web 端没有内置等宽字体，回退到 Fira Sans，避免代码块整段消失。
+#[cfg(target_arch = "wasm32")]
+pub const MONO: Font = BODY;
+
+/// 等宽字体：桌面端使用系统等宽字体。
+#[cfg(not(target_arch = "wasm32"))]
+pub const MONO: Font = Font::MONOSPACE;
+
 /// 应用启动时需要额外加载的字体。
 ///
 /// 浏览器里没有任何系统字体，而 iced 内置的 Fira Sans 只有拉丁字形，

@@ -1,33 +1,41 @@
-use iced::widget::{column, responsive, stack};
+use iced::widget::{responsive, stack};
 use iced::window;
 use iced::*;
 
+use crate::content::{self, Article};
+
 use super::components::background::AppBackground;
-use super::components::top_bar::{TopBar, TopBarMessage};
 use super::fonts;
 use super::pages::home::{HomeMessage, HomePage};
 use super::responsive::Viewport;
 
 enum AppMessage {
-    TopBarMessage(TopBarMessage),
     HomePageMessage(HomeMessage),
+    ArticlesLoaded(std::result::Result<Vec<Article>, String>),
 }
 
 #[derive(Default)]
 struct App {
     background: AppBackground,
-    top_bar: TopBar,
     home_page: HomePage,
 }
 
 impl App {
+    /// 启动时立刻开始加载 post/ 下的文章，避免先闪一帧空列表。
+    fn boot() -> (Self, Task<AppMessage>) {
+        (
+            Self::default(),
+            Task::perform(content::load_articles(), AppMessage::ArticlesLoaded),
+        )
+    }
+
     fn update(&mut self, message: AppMessage) {
         match message {
-            AppMessage::TopBarMessage(msg) => {
-                self.top_bar.update(msg);
-            }
             AppMessage::HomePageMessage(msg) => {
                 self.home_page.update(msg);
+            }
+            AppMessage::ArticlesLoaded(result) => {
+                self.home_page.set_articles(result);
             }
         }
     }
@@ -39,13 +47,12 @@ impl App {
             let viewport = Viewport::new(size);
 
             let background = self.background.view::<AppMessage>();
-            let top_bar = self.top_bar.view(viewport).map(AppMessage::TopBarMessage);
             let page = self
                 .home_page
                 .view(viewport)
                 .map(AppMessage::HomePageMessage);
 
-            stack!(background, column![top_bar, page]).into()
+            stack!(background, page).into()
         })
         .into()
     }
@@ -79,7 +86,7 @@ pub fn run_app() {
         ..Settings::default()
     };
 
-    application(App::default, App::update, App::view)
+    application(App::boot, App::update, App::view)
         .settings(settings)
         .theme(Theme::Dark)
         .window(window_settings())

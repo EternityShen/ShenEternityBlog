@@ -1,6 +1,7 @@
 use iced::widget::{column, container, row, space};
 use iced::*;
 
+use crate::content::Article;
 use crate::ui::components::about_me::{AboutMe, AboutMeMessage};
 use crate::ui::components::article_list::{ArticleList, ArticleListMessage};
 use crate::ui::components::hero::Hero;
@@ -20,6 +21,11 @@ pub struct HomePage {
 }
 
 impl HomePage {
+    /// 由 App 在文章加载完成后调用。
+    pub fn set_articles(&mut self, result: std::result::Result<Vec<Article>, String>) {
+        self.article_list.set_articles(result);
+    }
+
     pub fn update(&mut self, message: HomeMessage) {
         match message {
             HomeMessage::AboutMeMessage(msg) => {
@@ -34,6 +40,47 @@ impl HomePage {
     pub fn view(&self, viewport: Viewport) -> Element<'_, HomeMessage> {
         let gap = viewport.pick(10.0, 10.0, 8.0);
         let padding = viewport.pick(10.0, 10.0, 8.0);
+        let side_width = match viewport.class() {
+            SizeClass::Wide => 400.0,
+            _ => (viewport.width() * 0.32).clamp(280.0, 360.0),
+        };
+
+        if let Some(detail) = self.article_list.view_detail(viewport) {
+            let detail = container(detail.map(HomeMessage::ArticleListMessage))
+                .style(styles::container::home_panel)
+                .padding(padding)
+                .width(Fill)
+                .height(Fill);
+
+            // 手机：详情直接占满整个屏幕，隐藏横幅和关于我。
+            if viewport.is_compact() {
+                return container(detail)
+                    .padding(padding)
+                    .width(Fill)
+                    .height(Fill)
+                    .into();
+            }
+
+            // 桌面 / 平板：详情替换右侧文章列表，左侧关于我和上方横幅保留。
+            let hero = self.hero.view::<HomeMessage>(viewport);
+            let about = self
+                .about_me
+                .view(viewport)
+                .map(HomeMessage::AboutMeMessage);
+
+            return row![
+                container(column![about].width(side_width).height(Fill))
+                    .style(styles::container::home_panel),
+                space::horizontal().width(gap),
+                column![hero, space::vertical().height(gap), detail]
+                    .width(Fill)
+                    .height(Fill),
+            ]
+            .padding(padding)
+            .width(Fill)
+            .height(Fill)
+            .into();
+        }
 
         let hero = self.hero.view::<HomeMessage>(viewport);
         let about = self
@@ -49,6 +96,7 @@ impl HomePage {
                 .map(HomeMessage::ArticleListMessage),
         )
         .style(styles::container::home_panel)
+        .padding(padding)
         .width(Fill)
         .height(Fill);
 
@@ -70,11 +118,6 @@ impl HomePage {
         } else {
             // 桌面 / 平板：双列。左侧关于我，右侧横幅 + 文章列表。
             // 侧栏宽度：桌面固定 400，平板按窗口宽度取 32%，并限制在 280~360。
-            let side_width = match viewport.class() {
-                SizeClass::Wide => 400.0,
-                _ => (viewport.width() * 0.32).clamp(280.0, 360.0),
-            };
-
             row![
                 container(column![about].width(side_width).height(Fill))
                     .style(styles::container::home_panel),
