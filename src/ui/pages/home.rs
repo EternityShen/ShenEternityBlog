@@ -2,24 +2,21 @@ use iced::widget::{column, container, row, space};
 use iced::*;
 
 use crate::ui::components::about_me::{AboutMe, AboutMeMessage};
+use crate::ui::components::article_list::{ArticleList, ArticleListMessage};
+use crate::ui::components::hero::Hero;
+use crate::ui::responsive::{SizeClass, Viewport};
 use crate::ui::styles;
 
 pub enum HomeMessage {
     AboutMeMessage(AboutMeMessage),
+    ArticleListMessage(ArticleListMessage),
 }
 
+#[derive(Default)]
 pub struct HomePage {
-    right_w_szie: f32,
+    hero: Hero,
     about_me: AboutMe,
-}
-
-impl Default for HomePage {
-    fn default() -> Self {
-        Self {
-            right_w_szie: 400.0,
-            about_me: AboutMe::default(),
-        }
-    }
+    article_list: ArticleList,
 }
 
 impl HomePage {
@@ -28,24 +25,68 @@ impl HomePage {
             HomeMessage::AboutMeMessage(msg) => {
                 self.about_me.update(msg);
             }
+            HomeMessage::ArticleListMessage(msg) => {
+                self.article_list.update(msg);
+            }
         }
     }
 
-    pub fn view(&self) -> Element<'_, HomeMessage> {
-        let right = container(
-            column![self.about_me.view().map(HomeMessage::AboutMeMessage)]
-                .width(self.right_w_szie)
-                .height(Fill),
+    pub fn view(&self, viewport: Viewport) -> Element<'_, HomeMessage> {
+        let gap = viewport.pick(10.0, 10.0, 8.0);
+        let padding = viewport.pick(10.0, 10.0, 8.0);
+
+        let hero = self.hero.view::<HomeMessage>(viewport);
+        let about = self
+            .about_me
+            .view(viewport)
+            .map(HomeMessage::AboutMeMessage);
+
+        // 文章面板：ArticleList 自带纵向滚动，面板高度由布局决定，
+        // 列表再长也只在面板内部滚动。
+        let articles = container(
+            self.article_list
+                .view(viewport)
+                .map(HomeMessage::ArticleListMessage),
         )
-        .style(styles::container::home_panel);
+        .style(styles::container::home_panel)
+        .width(Fill)
+        .height(Fill);
 
-        let left = column![
-            space::horizontal().height(310.0),
-            container(column![].width(Fill).height(Fill)).style(styles::container::home_panel)
-        ];
-
-        row![right, space::horizontal().width(10.0), left]
-            .padding(10.0)
+        if viewport.is_compact() {
+            // 手机：单列。横幅 → 关于我卡片 → 文章列表，文章列表占满剩余高度。
+            column![
+                hero,
+                space::vertical().height(gap),
+                container(about)
+                    .style(styles::container::home_panel)
+                    .width(Fill),
+                space::vertical().height(gap),
+                articles,
+            ]
+            .padding(padding)
+            .width(Fill)
+            .height(Fill)
             .into()
+        } else {
+            // 桌面 / 平板：双列。左侧关于我，右侧横幅 + 文章列表。
+            // 侧栏宽度：桌面固定 400，平板按窗口宽度取 32%，并限制在 280~360。
+            let side_width = match viewport.class() {
+                SizeClass::Wide => 400.0,
+                _ => (viewport.width() * 0.32).clamp(280.0, 360.0),
+            };
+
+            row![
+                container(column![about].width(side_width).height(Fill))
+                    .style(styles::container::home_panel),
+                space::horizontal().width(gap),
+                column![hero, space::vertical().height(gap), articles]
+                    .width(Fill)
+                    .height(Fill),
+            ]
+            .padding(padding)
+            .width(Fill)
+            .height(Fill)
+            .into()
+        }
     }
 }

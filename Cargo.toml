@@ -5,7 +5,7 @@ edition = "2024"
 
 # 桌面端依赖
 [target.'cfg(not(target_arch = "wasm32"))'.dependencies]
-iced = { version = "0.14.0", features = ["tokio", "image", "svg"] }
+iced = { version = "0.14.0", features = ["tokio", "image", "svg", "markdown"] }
 tokio = { version = "1.54.2", features = ["full"] }
 open = "5.4.5"
 
@@ -18,6 +18,7 @@ iced = { version = "0.14.0", features = [
   "svg",
   "webgl",
   "fira-sans",
+  "markdown",
 ] }
 # - `web-sys`：浏览器里没有 `open` crate，改用 `window.open(url, "_blank")` 打开链接
 web-sys = { version = "0.3.107", features = ["Window"] }

@@ -3,6 +3,7 @@
 <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="theme-color" content="#000000" />
     <title>ShenEternityBlog</title>
     <base data-trunk-public-url />
     <style>
@@ -13,7 +14,21 @@
             width: 100%;
             height: 100%;
             overflow: hidden;
-            background: #ffffff;
+            background: #000000;
+            overscroll-behavior: none;
+            color-scheme: dark;
+        }
+
+        /*
+         * 手机浏览器：用 dvh 跟随地址栏的收起/展开，避免底部被挡住；
+         * 配合 viewport-fit=cover 预留刘海和圆角处的安全区域。
+         * 桌面端 env() 为 0，不影响布局。
+         */
+        body {
+            box-sizing: border-box;
+            height: 100dvh;
+            padding: env(safe-area-inset-top) env(safe-area-inset-right)
+                env(safe-area-inset-bottom) env(safe-area-inset-left);
         }
 
         canvas {
@@ -21,6 +36,10 @@
             width: 100%;
             height: 100%;
             outline: none;
+            /* 画布内部自己处理滚动，别让浏览器把触摸手势抢去翻页 */
+            touch-action: none;
+            -webkit-user-select: none;
+            user-select: none;
         }
 
         #loading {
@@ -32,7 +51,7 @@
             font: 16px/1.6 system-ui, -apple-system, "Segoe UI", "PingFang SC",
                 "Microsoft YaHei", sans-serif;
             color: #666666;
-            background: #ffffff;
+            background: #000000;
             transition: opacity 0.3s ease;
             z-index: 1;
         }

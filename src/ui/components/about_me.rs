@@ -1,7 +1,17 @@
 use iced::widget::{button, column, container, image, row, space, svg, text};
 use iced::*;
 
+use crate::ui::responsive::Viewport;
 use crate::ui::{fonts, styles};
+
+const NAME_COLOR: Color = Color {
+    r: 0.8,
+    g: 0.4,
+    b: 0.6,
+    a: 1.0,
+};
+
+const GITHUB_URL: &str = "https://github.com/EternityShen";
 
 /// 在浏览器里用新标签页打开链接（`open` crate 只支持桌面端）。
 #[cfg(target_arch = "wasm32")]
@@ -54,46 +64,92 @@ impl AboutMe {
         }
     }
 
-    pub fn view(&self) -> Element<'_, AboutMeMessage> {
+    pub fn view(&self, viewport: Viewport) -> Element<'_, AboutMeMessage> {
+        if viewport.is_compact() {
+            self.view_card(viewport)
+        } else {
+            self.view_profile(viewport)
+        }
+    }
+
+    /// 手机布局：头像在左，名字和图标在右的横向卡片，尽量少占纵向空间。
+    fn view_card(&self, viewport: Viewport) -> Element<'_, AboutMeMessage> {
+        let avatar = viewport.pick_short(80.0, 64.0);
+        let name_size = viewport.pick_short(24.0, 20.0);
+        let icon = viewport.pick_short(40.0, 34.0);
+        let spacing = viewport.pick_short(14.0, 10.0);
+        let padding = viewport.pick_short(16.0, 12.0);
+
+        let avatar = image(self.profile_picture.clone())
+            .width(avatar)
+            .height(avatar)
+            .border_radius(avatar / 2.0)
+            .content_fit(ContentFit::Cover);
+
+        let info = column![
+            text(self.name.clone())
+                .size(name_size)
+                .color(NAME_COLOR)
+                .font(fonts::TITLE),
+            self.github_button(icon),
+        ]
+        .spacing(8.0)
+        .align_x(Alignment::Start);
+
+        container(
+            row![avatar, info, space::horizontal().width(Fill)]
+                .spacing(spacing)
+                .padding(padding)
+                .width(Fill)
+                .align_y(Alignment::Center),
+        )
+        .width(Fill)
+        .into()
+    }
+
+    /// 桌面 / 平板布局：纵向居中，头像、名字、图标依次排列。
+    fn view_profile(&self, viewport: Viewport) -> Element<'_, AboutMeMessage> {
+        let avatar = viewport.pick_short(viewport.pick(200.0, 150.0, 120.0), 96.0);
+        let name_size = viewport.pick_short(viewport.pick(40.0, 32.0, 26.0), 24.0);
+        let icon = viewport.pick_short(viewport.pick(50.0, 44.0, 40.0), 36.0);
+        let top_space = viewport.pick_short(viewport.pick(100.0, 60.0, 24.0), 8.0);
+        let spacing = viewport.pick_short(viewport.pick(20.0, 16.0, 12.0), 8.0);
+
         let p_p_image = image(self.profile_picture.clone())
-            .width(200.0)
-            .height(200.0)
-            .border_radius(100.0);
+            .width(avatar)
+            .height(avatar)
+            .border_radius(avatar / 2.0);
 
         let name = text(self.name.clone())
-            .size(40.0)
-            .color(Color {
-                r: 0.8,
-                g: 0.4,
-                b: 0.6,
-                a: 1.0,
-            })
+            .size(name_size)
+            .color(NAME_COLOR)
             .font(fonts::TITLE);
-
-        let github_button = button(svg(self.github_icon.clone()).height(50.0).width(50.0))
-            .on_press(AboutMeMessage::OpenLink(
-                "https://github.com/EternityShen".to_string(),
-            ))
-            .style(styles::button::link_button)
-            .height(50.0)
-            .width(50.0);
 
         let links = row![
             space::horizontal().width(Fill),
-            github_button,
+            self.github_button(icon),
             space::horizontal().width(Fill)
         ]
         .width(Fill)
-        .height(50.0)
+        .height(icon)
         .align_y(Center);
 
         container(
-            column![space::vertical().height(100.0), p_p_image, name, links]
-                .spacing(20.0)
+            column![space::vertical().height(top_space), p_p_image, name, links]
+                .spacing(spacing)
                 .align_x(Center)
                 .width(Fill)
                 .height(Fill),
         )
         .into()
+    }
+
+    fn github_button(&self, size: f32) -> Element<'_, AboutMeMessage> {
+        button(svg(self.github_icon.clone()).height(size).width(size))
+            .on_press(AboutMeMessage::OpenLink(GITHUB_URL.to_string()))
+            .style(styles::button::link_button)
+            .height(size)
+            .width(size)
+            .into()
     }
 }
