@@ -78,15 +78,22 @@ cargo run
 │       │   ├── hero.rs            # 首屏横幅（图片 + 引言）
 │       │   ├── article_list.rs    # 文章列表（宽屏 2 列 / 窄屏 1 列，纵向滚动）
 │       │   ├── article_detail.rs  # 文章详情（Markdown + 返回按钮）
+│       │   ├── sponsor.rs         # 赞助页（微信 / 支付宝二维码）
 │       │   ├── widgets/
 │       │   │   └── article_item.rs  # 单张文章卡片
 │       │   └── ...
 │       ├── pages/
 │       └── styles/
 ├── assets/
-│   └── fonts/        # Web 端内置的中文字体子集
+│   ├── fonts/        # Web 端内置的中文字体子集
+│   ├── favicon.png   # 网页图标（128×128，圆形）
+│   ├── apple-touch-icon.png # iOS 主屏图标（180×180）
+│   ├── sponsor_icon.svg # 赞助按钮图标
+│   ├── zz_wechat.png # 微信赞助码
+│   └── zz_zfb.jpg    # 支付宝赞助码
 ├── scripts/
-│   └── gen-cjk-subset.sh  # 重新生成上面的中文字体子集
+│   ├── gen-cjk-subset.sh  # 重新生成上面的中文字体子集
+│   └── gen-favicon.sh     # 用头像重新生成网页图标
 └── dist/             # 构建产物（由 trunk 生成，已加入 .gitignore）
 ```
 
@@ -135,6 +142,14 @@ image = "./images/p.jpeg"   # 可选；不写就用 assets/profile_picture.jpeg
 - 手机：详情占满整个屏幕。
 - 左上角「← 返回」回到列表。
 - 详情里的 Markdown 链接会在系统浏览器 / 新标签页打开。
+
+### 赞助页
+
+- 关于我面板（桌面）或关于我卡片（手机）上有「赞助」图标按钮，样式和 GitHub 图标按钮一致。
+- 点击后赞助页占用文章面板的位置：桌面 / 平板替换右侧文章列表，手机占满屏幕；左上角「← 返回」退出。
+- 赞助页和文章详情互斥：打开赞助会关闭正在看的文章，打开文章会关闭赞助。
+- 赞助按钮图标在 `assets/sponsor_icon.svg`；二维码在 `assets/zz_wechat.png`（微信）和 `assets/zz_zfb.jpg`（支付宝），替换同名文件即可更新。
+- 两张二维码会嵌入 wasm（约 300 KB），Web 端不需要额外 fetch；它们是 `include_bytes!` 编译进程序的，需要和代码一起提交。
 
 ## 响应式布局（PC / 手机）
 
@@ -230,6 +245,7 @@ let columns = if viewport.is_wide() { 2 } else { 1 };
 - **重新生成中文字体子集**：GB2312 之外的生僻字（繁体、异体字、地名用字等）不在子集里，会显示成方框。需要时执行 `scripts/gen-cjk-subset.sh`（依赖 `python3` + `pip install fonttools` + 系统的 Noto Sans CJK），或直接改脚本里的字符集；生成的字体与现有文件逐字节一致，可放心重跑。
 - **依赖拆分**：`tokio` 只在桌面端启用；`webgl`、`fira-sans` 只在 `wasm32` 目标启用，见 `Cargo.toml`。
 - **体积优化**：`[profile.release]` 已开启 `opt-level = "z"`、`lto`、`strip`，wasm 约 12 MB（含 3 MB 中文字体子集、1.4 MB 背景图和 TOML 解析）。
+- **网页图标**：`index.html` 用 `rel="icon"` / `rel="apple-touch-icon"` 指向 `favicon.png` / `apple-touch-icon.png`；这两个文件由 `scripts/gen-favicon.sh` 从头像生成，并通过 Trunk 的 `copy-file` 复制到 `dist` 根目录。换头像后重新运行脚本即可。
 - **wasm-opt**：`index.html` 中使用 `data-wasm-opt="0"` 关闭了 trunk 的 wasm-opt 后处理。新版 Rust 生成的 Wasm 需要额外的 binaryen 特性开关才能通过校验，而 Cargo 的 release 配置已经完成了主要的体积优化。如果确实需要，可以自行安装 binaryen 并在构建前把 `wasm-opt` 放进 `PATH`，同时为校验加上 `--enable-bulk-memory` 等参数。
 - **加载提示**：`index.html` 中有一个 `#loading` 遮罩，在 `TrunkApplicationStarted` 事件触发后自动移除。
 

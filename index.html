@@ -3,9 +3,11 @@
 <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-    <meta name="theme-color" content="#000000" />
-    <title>ShenEternityBlog</title>
     <base data-trunk-public-url />
+    <meta name="theme-color" content="#000000" />
+    <link rel="icon" type="image/png" sizes="128x128" href="favicon.png" />
+    <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png" />
+    <title>ShenEternityBlog</title>
     <style>
         html,
         body {
@@ -82,6 +84,10 @@
         Web 端通过 fetch 读取 post/<slug>/mete.toml、article.md 和封面图。
     -->
     <link data-trunk rel="copy-dir" href="post" />
+
+    <!-- 网页图标：由头像生成，copy-file 会把它们放到 dist 根目录 -->
+    <link data-trunk rel="copy-file" href="assets/favicon.png" />
+    <link data-trunk rel="copy-file" href="assets/apple-touch-icon.png" />
 
     <!--
         `data-wasm-opt="0"` 关闭 trunk 的 wasm-opt 后处理：

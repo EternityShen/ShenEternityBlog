@@ -5,12 +5,14 @@ use crate::content::Article;
 use crate::ui::components::about_me::{AboutMe, AboutMeMessage};
 use crate::ui::components::article_list::{ArticleList, ArticleListMessage};
 use crate::ui::components::hero::Hero;
+use crate::ui::components::sponsor::{Sponsor, SponsorMessage};
 use crate::ui::responsive::{SizeClass, Viewport};
 use crate::ui::styles;
 
 pub enum HomeMessage {
-    AboutMeMessage(AboutMeMessage),
-    ArticleListMessage(ArticleListMessage),
+    AboutMe(AboutMeMessage),
+    ArticleList(ArticleListMessage),
+    Sponsor(SponsorMessage),
 }
 
 #[derive(Default)]
@@ -18,6 +20,8 @@ pub struct HomePage {
     hero: Hero,
     about_me: AboutMe,
     article_list: ArticleList,
+    sponsor: Sponsor,
+    sponsor_open: bool,
 }
 
 impl HomePage {
@@ -28,11 +32,23 @@ impl HomePage {
 
     pub fn update(&mut self, message: HomeMessage) {
         match message {
-            HomeMessage::AboutMeMessage(msg) => {
+            HomeMessage::AboutMe(AboutMeMessage::OpenSponsor) => {
+                // 赞助页占用文章面板，先把可能打开的文章详情收起来。
+                self.article_list.close_detail();
+                self.sponsor_open = true;
+            }
+            HomeMessage::AboutMe(msg) => {
                 self.about_me.update(msg);
             }
-            HomeMessage::ArticleListMessage(msg) => {
+            HomeMessage::ArticleList(msg) => {
+                if matches!(msg, ArticleListMessage::Open { .. }) {
+                    self.sponsor_open = false;
+                }
+
                 self.article_list.update(msg);
+            }
+            HomeMessage::Sponsor(SponsorMessage::Close) => {
+                self.sponsor_open = false;
             }
         }
     }
@@ -45,34 +61,40 @@ impl HomePage {
             _ => (viewport.width() * 0.32).clamp(280.0, 360.0),
         };
 
-        if let Some(detail) = self.article_list.view_detail(viewport) {
-            let detail = container(detail.map(HomeMessage::ArticleListMessage))
+        // 赞助页和文章详情都占用文章面板的位置，赞助页优先。
+        let panel = if self.sponsor_open {
+            Some(self.sponsor.view(viewport).map(HomeMessage::Sponsor))
+        } else {
+            self.article_list
+                .view_detail(viewport)
+                .map(|detail| detail.map(HomeMessage::ArticleList))
+        };
+
+        if let Some(panel) = panel {
+            let panel = container(panel)
                 .style(styles::container::home_panel)
                 .padding(padding)
                 .width(Fill)
                 .height(Fill);
 
-            // 手机：详情直接占满整个屏幕，隐藏横幅和关于我。
+            // 手机：详情 / 赞助页直接占满整个屏幕，隐藏横幅和关于我。
             if viewport.is_compact() {
-                return container(detail)
+                return container(panel)
                     .padding(padding)
                     .width(Fill)
                     .height(Fill)
                     .into();
             }
 
-            // 桌面 / 平板：详情替换右侧文章列表，左侧关于我和上方横幅保留。
+            // 桌面 / 平板：替换右侧文章列表，左侧关于我和上方横幅保留。
             let hero = self.hero.view::<HomeMessage>(viewport);
-            let about = self
-                .about_me
-                .view(viewport)
-                .map(HomeMessage::AboutMeMessage);
+            let about = self.about_me.view(viewport).map(HomeMessage::AboutMe);
 
             return row![
                 container(column![about].width(side_width).height(Fill))
                     .style(styles::container::home_panel),
                 space::horizontal().width(gap),
-                column![hero, space::vertical().height(gap), detail]
+                column![hero, space::vertical().height(gap), panel]
                     .width(Fill)
                     .height(Fill),
             ]
@@ -83,17 +105,14 @@ impl HomePage {
         }
 
         let hero = self.hero.view::<HomeMessage>(viewport);
-        let about = self
-            .about_me
-            .view(viewport)
-            .map(HomeMessage::AboutMeMessage);
+        let about = self.about_me.view(viewport).map(HomeMessage::AboutMe);
 
         // 文章面板：ArticleList 自带纵向滚动，面板高度由布局决定，
         // 列表再长也只在面板内部滚动。
         let articles = container(
             self.article_list
                 .view(viewport)
-                .map(HomeMessage::ArticleListMessage),
+                .map(HomeMessage::ArticleList),
         )
         .style(styles::container::home_panel)
         .padding(padding)

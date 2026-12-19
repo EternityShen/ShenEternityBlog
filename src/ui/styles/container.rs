@@ -48,3 +48,18 @@ pub fn article_card(_theme: &Theme) -> Style {
         snap: false,
     }
 }
+
+/// 赞助二维码的白色底卡：二维码必须放在纯白背景上才容易扫。
+pub fn qr_code(_theme: &Theme) -> Style {
+    Style {
+        text_color: None,
+        background: Some(Background::Color(Color::WHITE)),
+        border: Border {
+            color: Color::WHITE,
+            width: 0.0,
+            radius: 12.0.into(),
+        },
+        shadow: Shadow::default(),
+        snap: false,
+    }
+}

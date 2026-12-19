@@ -16,11 +16,13 @@ const GITHUB_URL: &str = "https://github.com/EternityShen";
 #[derive(Debug, Clone)]
 pub enum AboutMeMessage {
     OpenLink(String),
+    OpenSponsor,
 }
 
 pub struct AboutMe {
     profile_picture: image::Handle,
     github_icon: svg::Handle,
+    sponsor_icon: svg::Handle,
     name: String,
 }
 
@@ -33,9 +35,13 @@ impl Default for AboutMe {
         let github_icon =
             svg::Handle::from_memory(include_bytes!("../../../assets/github_icon.svg").to_vec());
 
+        let sponsor_icon =
+            svg::Handle::from_memory(include_bytes!("../../../assets/sponsor_icon.svg").to_vec());
+
         AboutMe {
             profile_picture: p_p,
             github_icon,
+            sponsor_icon,
             name: "ShenEternity".to_string(),
         }
     }
@@ -47,6 +53,7 @@ impl AboutMe {
             AboutMeMessage::OpenLink(url) => {
                 utils::open_link(&url);
             }
+            AboutMeMessage::OpenSponsor => {}
         }
     }
 
@@ -72,12 +79,16 @@ impl AboutMe {
             .border_radius(avatar / 2.0)
             .content_fit(ContentFit::Cover);
 
+        let links = row![self.github_button(icon), self.sponsor_button(icon)]
+            .spacing(8.0)
+            .align_y(Alignment::Center);
+
         let info = column![
             text(self.name.clone())
                 .size(name_size)
                 .color(NAME_COLOR)
                 .font(fonts::TITLE),
-            self.github_button(icon),
+            links,
         ]
         .spacing(8.0)
         .align_x(Alignment::Start);
@@ -114,6 +125,8 @@ impl AboutMe {
         let links = row![
             space::horizontal().width(Fill),
             self.github_button(icon),
+            space::horizontal().width(8.0),
+            self.sponsor_button(icon),
             space::horizontal().width(Fill)
         ]
         .width(Fill)
@@ -133,6 +146,15 @@ impl AboutMe {
     fn github_button(&self, size: f32) -> Element<'_, AboutMeMessage> {
         button(svg(self.github_icon.clone()).height(size).width(size))
             .on_press(AboutMeMessage::OpenLink(GITHUB_URL.to_string()))
+            .style(styles::button::link_button)
+            .height(size)
+            .width(size)
+            .into()
+    }
+
+    fn sponsor_button(&self, size: f32) -> Element<'_, AboutMeMessage> {
+        button(svg(self.sponsor_icon.clone()).height(size).width(size))
+            .on_press(AboutMeMessage::OpenSponsor)
             .style(styles::button::link_button)
             .height(size)
             .width(size)

@@ -53,7 +53,7 @@ impl ArticleItem {
     /// 这样 ArticleList 可以按需构造临时卡片，不用长期保存 UI 结构。
     pub fn view(&self, viewport: Viewport) -> Element<'static, ArticleItemMessage> {
         let height = viewport.pick(280.0, 270.0, 200.0);
-        let image_width = viewport.pick(310.0, 300.0, 280.0);
+        let image_width = viewport.pick(310.0, 210.0, 150.0);
         let padding = viewport.pick(10.0, 8.0, 8.0);
         let gap = viewport.pick(10.0, 8.0, 8.0);
 

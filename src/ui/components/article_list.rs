@@ -46,6 +46,11 @@ impl ArticleList {
         };
     }
 
+    /// 打开赞助页等其它面板时，关闭当前文章详情。
+    pub fn close_detail(&mut self) {
+        self.detail = None;
+    }
+
     pub fn update(&mut self, message: ArticleListMessage) {
         match message {
             ArticleListMessage::Open { index } => {
